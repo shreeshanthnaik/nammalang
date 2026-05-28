@@ -59,6 +59,10 @@ def visualize_ast(node, level=0):
 def index():
     return render_template('index.html')
 
+@app.route('/google7dc0e1c824515883.html')
+def google_verification():
+    return "google-site-verification: google7dc0e1c824515883.html"
+
 @app.route('/api/execute', methods=['POST'])
 def execute():
     data = request.get_json()
