@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nammalang Playground</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --bg-base: #0a0d14;
+            --bg-surface: rgba(17, 22, 37, 0.6);
+            --bg-surface-header: rgba(10, 13, 20, 0.85);
+            --border-color: rgba(255, 255, 255, 0.06);
+            --border-focus: #3b82f6;
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --accent-color: #3b82f6;
+            --accent-gradient: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            --error-color: #ef4444;
+            --success-color: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        #webgl-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        header {
+            width: 100%;
+            padding: 1.25rem 2rem;
+            background: var(--bg-surface-header);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 2.25rem;
+            height: 2.25rem;
+            background: var(--accent-gradient);
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.15rem;
+            color: #ffffff;
+            box-shadow: 0 4px 10px rgba(59, 130, 246, 0.25);
+        }
+
+        .logo-text h1 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: -0.015em;
+            color: var(--text-primary);
+        }
+
+        .logo-text p {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .content-wrapper {
+            width: 100%;
+            max-width: 800px;
+            padding: 2rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            perspective: 1000px; /* 3D perspective wrapper */
+        }
+
+        .section-card {
+            background: var(--bg-surface);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            transform-style: preserve-3d; /* Enable nested 3D transforms */
+            transition: transform 0.25s cubic-bezier(0.25, 0.8, 0.25, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+            will-change: transform;
+        }
+
+        .section-card:hover {
+            border-color: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.75rem;
+            transform: translateZ(15px);
+        }
+
+        .section-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-title svg {
+            width: 1.15rem;
+            height: 1.15rem;
+            stroke: var(--accent-color);
+        }
+
+        /* Buttons & Controls */
+        .btn-primary {
+            background: var(--accent-gradient);
+            color: #ffffff;
+            border: none;
+            padding: 0.55rem 1.25rem;
+            border-radius: 0.5rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 5px 12px rgba(59, 130, 246, 0.3);
+            filter: brightness(1.08);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 500;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        /* Code Editors */
+        .editor-container {
+            border: 1px solid var(--border-color);
+            border-radius: 0.625rem;
+            background: rgba(4, 6, 12, 0.5);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: border-color 0.3s ease;
+            transform: translateZ(20px);
+        }
+
+        .editor-container:focus-within {
+            border-color: var(--border-focus);
+        }
+
+        .editor-header {
+            padding: 0.5rem 1rem;
+            background: rgba(10, 15, 30, 0.6);
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            font-family: monospace;
+        }
+
+        .editor-textarea {
+            width: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text-primary);
+            font-family: 'Fira Code', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            padding: 1.15rem;
+            resize: vertical;
+            tab-size: 4;
+            min-height: 180px;
+        }
+
+        /* Outputs */
+        .output-container {
+            border: 1px solid var(--border-color);
+            border-radius: 0.625rem;
+            background: rgba(4, 6, 12, 0.6);
+            min-height: 80px;
+            position: relative;
+            overflow: hidden;
+            transform: translateZ(10px);
+        }
+
+        .output-header {
+            padding: 0.5rem 1rem;
+            background: rgba(10, 15, 30, 0.6);
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .output-content-box {
+            padding: 1.15rem;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-all;
+            color: var(--text-primary);
+        }
+
+        .output-placeholder {
+            color: var(--text-secondary);
+            font-style: italic;
+            opacity: 0.5;
+        }
+
+        /* Error display */
+        .error-card {
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            color: var(--error-color);
+            font-size: 0.85rem;
+            line-height: 1.5;
+            display: none;
+            margin-top: 0.5rem;
+            transform: translateZ(15px);
+        }
+
+        .error-card-title {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.25rem;
+        }
+
+        /* Docs Grid */
+        .docs-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            transform: translateZ(15px);
+        }
+
+        @media (max-width: 650px) {
+            .docs-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .doc-card {
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid var(--border-color);
+            border-radius: 0.625rem;
+            padding: 1rem;
+            transition: all 0.2s ease;
+        }
+
+        .doc-card:hover {
+            border-color: rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .doc-keyword {
+            font-family: 'Fira Code', monospace;
+            color: var(--accent-color);
+            font-weight: 600;
+            font-size: 0.85rem;
+            margin-bottom: 0.3rem;
+            display: inline-block;
+        }
+
+        .doc-desc {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            width: 1.1rem;
+            height: 1.1rem;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #ffffff;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* AI Modal Overlay & Card Styling */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(4, 6, 12, 0.65);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background: rgba(17, 22, 37, 0.85);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(59, 130, 246, 0.1);
+            border-radius: 1rem;
+            width: 90%;
+            max-width: 500px;
+            padding: 1.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            transform: scale(0.92) translateY(30px);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            backdrop-filter: blur(25px);
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-header-custom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.85rem;
+        }
+
+        .modal-title-container {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .modal-title-container svg {
+            stroke: var(--accent-color);
+            animation: modal-glow 2.5s infinite ease-in-out;
+        }
+
+        .modal-title-custom {
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .btn-modal-close {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.25rem;
+            border-radius: 50%;
+            transition: all 0.2s;
+        }
+
+        .btn-modal-close:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+        }
+
+        .modal-body-custom {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .modal-textarea {
+            width: 100%;
+            min-height: 110px;
+            background: rgba(4, 6, 12, 0.65);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            color: var(--text-primary);
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.92rem;
+            line-height: 1.5;
+            resize: none;
+            outline: none;
+            transition: all 0.25s ease;
+        }
+
+        .modal-textarea:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 14px rgba(59, 130, 246, 0.25);
+            background: rgba(4, 6, 12, 0.8);
+        }
+
+        .chips-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .chips-label {
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .chips-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+
+        .chip-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            padding: 0.35rem 0.75rem;
+            border-radius: 2rem;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-family: 'Outfit', sans-serif;
+            transition: all 0.2s ease;
+        }
+
+        .chip-btn:hover {
+            background: rgba(59, 130, 246, 0.08);
+            border-color: rgba(59, 130, 246, 0.35);
+            color: var(--text-primary);
+            transform: translateY(-1px);
+        }
+
+        .modal-footer-custom {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+            border-top: 1px solid var(--border-color);
+            padding-top: 1rem;
+        }
+
+        @keyframes modal-glow {
+            0%, 100% { filter: drop-shadow(0 0 2px rgba(59, 130, 246, 0.3)); }
+            50% { filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.75)); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Minimalist 3D Background Canvas -->
+    <canvas id="webgl-canvas"></canvas>
+
+    <header>
+        <div class="logo-container">
+            <div class="logo-icon">ನ</div>
+            <div class="logo-text">
+                <h1>Nammalang Playground</h1>
+                <p>Interactive IDE & Sandbox</p>
+            </div>
+        </div>
+    </header>
+
+    <div class="content-wrapper">
+
+        <!-- 1. Code Editor (Preset Example) -->
+        <div class="section-card">
+            <div class="section-header">
+                <div class="section-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                    Source Code
+                </div>
+                <div style="display: flex; gap: 0.5rem; transform: translateZ(15px);">
+                    <button id="btn-help-ai" class="btn-secondary" style="border-color: rgba(59, 130, 246, 0.4); color: #3b82f6;">Help AI</button>
+                    <button id="btn-clear-preset" class="btn-secondary">Clear</button>
+                    <button id="btn-run-preset" class="btn-primary">
+                        <span class="spinner" id="spinner-preset"></span>
+                        <svg class="icon-preset" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M8 5v14l11-7z"/>
+                        </svg>
+                        Run Code
+                    </button>
+                </div>
+            </div>
+
+            <div class="editor-container">
+                <div class="editor-header">preset_example.namma</div>
+                <textarea id="editor-preset" class="editor-textarea" spellcheck="false">namaskara
+
+idu score = 95
+idu name = "Arjun"
+helu "Greetings " + name + "! Your exam score is " + score
+
+vandanegalu</textarea>
+            </div>
+
+            <!-- Preset Output -->
+            <div class="output-container">
+                <div class="output-header">Output</div>
+                <div id="output-preset" class="output-content-box">
+                    <span class="output-placeholder">Run the program to see output logs here...</span>
+                </div>
+            </div>
+
+            <div id="error-preset" class="error-card">
+                <div class="error-card-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                    Execution Error
+                </div>
+                <div id="error-msg-preset"></div>
+            </div>
+        </div>
+
+
+        <!-- 2. Documentation and Keywords -->
+        <div class="section-card">
+            <div class="section-header">
+                <div class="section-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                    Docs & Keywords Reference
+                </div>
+            </div>
+
+            <div class="docs-grid">
+                <div class="doc-card">
+                    <div class="doc-keyword">namaskara / vandanegalu</div>
+                    <div class="doc-desc">Specifies the program boundary (Start and End). All code files must be wrapped inside these boundaries.</div>
+                </div>
+                <div class="doc-card">
+                    <div class="doc-keyword">idu [variable] = [value]</div>
+                    <div class="doc-desc">Declares and initializes a variable. E.g., <code>idu score = 95</code></div>
+                </div>
+                <div class="doc-card">
+                    <div class="doc-keyword">helu [expression]</div>
+                    <div class="doc-desc">Evaluates and prints the expression to the output console. E.g., <code>helu "Hello"</code></div>
+                </div>
+                <div class="doc-card">
+                    <div class="doc-keyword">madu [func]([arg1] = [arg2]) { ... }</div>
+                    <div class="doc-desc">Declares a function. Arguments are separated by <code>=</code> (not commas). E.g., <code>madu calc(a = b)</code></div>
+                </div>
+                <div class="doc-card">
+                    <div class="doc-keyword">koddu [expression]</div>
+                    <div class="doc-desc">Returns a value from a function block. E.g., <code>koddu result</code></div>
+                </div>
+                <div class="doc-card">
+                    <div class="doc-keyword">ondhuvela(c) { } illaandre(c) { } illa { }</div>
+                    <div class="doc-desc">Conditional statements (If / Else If / Else). E.g., <code>ondhuvela(score &gt; 90) { ... }</code></div>
+                </div>
+                <div class="doc-card">
+                    <div class="doc-keyword">tanka([condition]) { ... }</div>
+                    <div class="doc-desc">Loop construct (While). Runs a statement block as long as the condition evaluates to true.</div>
+                </div>
+                <div class="doc-card">
+                    <div class="doc-keyword">sari / tappu / nalla</div>
+                    <div class="doc-desc">Literal constants representing <code>True</code>, <code>False</code>, and <code>Null / None</code>.</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- AI Assist Overlay Modal -->
+    <div id="ai-modal-overlay" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header-custom">
+                <div class="modal-title-container">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+                        <circle cx="12" cy="12" r="4" fill="currentColor"/>
+                    </svg>
+                    <span class="modal-title-custom">Help AI Code Generator</span>
+                </div>
+                <button id="btn-modal-close-icon" class="btn-modal-close" title="Close">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            
+            <div class="modal-body-custom">
+                <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.4;">
+                    Describe what code you want the AI to write in Nammalang. Be as descriptive as you like!
+                </p>
+                <textarea id="ai-prompt-textarea" class="modal-textarea" placeholder="E.g., Write a function that takes two numbers and multiplies them, then returns and displays the product..."></textarea>
+                
+                <div class="chips-container">
+                    <span class="chips-label">Popular Suggestions</span>
+                    <div class="chips-list">
+                        <button class="chip-btn" data-prompt="Create a loop that counts from 1 to 5 and prints it">Loop count 1 to 5</button>
+                        <button class="chip-btn" data-prompt="Write a function that adds two numbers together and prints the sum">Add two numbers</button>
+                        <button class="chip-btn" data-prompt="Define a conditional check to see if a grade is passing or failing (score > 80)">Grade Evaluator</button>
+                        <button class="chip-btn" data-prompt="Declare score and name variables and print them out in a greeting">Variables & Print</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-footer-custom">
+                <button id="btn-ai-cancel-modal" class="btn-secondary" style="padding: 0.55rem 1.15rem;">Cancel</button>
+                <button id="btn-ai-generate-modal" class="btn-primary" style="padding: 0.55rem 1.25rem;">
+                    <span class="spinner" id="spinner-ai-modal" style="margin-right: 0.5rem;"></span>
+                    <svg id="sparkle-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.35rem; stroke: #fff;">
+                        <path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m11.314 11.314l.707-.707"/>
+                    </svg>
+                    Generate Code
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Setup Tab key handler in textareas
+        function setupTabKey(textarea) {
+            textarea.addEventListener('keydown', function(e) {
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    const start = this.selectionStart;
+                    const end = this.selectionEnd;
+                    this.value = this.value.substring(0, start) + "    " + this.value.substring(end);
+                    this.selectionStart = this.selectionEnd = start + 4;
+                }
+            });
+        }
+
+        setupTabKey(document.getElementById('editor-preset'));
+
+        // Run Code Helper
+        async function runCode(code, btnId, spinnerId, iconClass, outputId, errorCardId, errorMsgId) {
+            const btn = document.getElementById(btnId);
+            const spinner = document.getElementById(spinnerId);
+            const icon = document.querySelector('.' + iconClass);
+            const output = document.getElementById(outputId);
+            const errorCard = document.getElementById(errorCardId);
+            const errorMsg = document.getElementById(errorMsgId);
+
+            btn.disabled = true;
+            spinner.style.display = 'block';
+            icon.style.display = 'none';
+            errorCard.style.display = 'none';
+
+            try {
+                const response = await fetch('/api/execute', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ code: code })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    if (data.output.trim() === '') {
+                        output.innerHTML = '<span class="output-placeholder">[Program executed successfully with no print outputs]</span>';
+                    } else {
+                        output.textContent = data.output;
+                    }
+                } else {
+                    errorMsg.textContent = data.error;
+                    errorCard.style.display = 'block';
+                }
+
+            } catch (err) {
+                errorMsg.textContent = "Network Error: Could not connect to the execution server.";
+                errorCard.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                spinner.style.display = 'none';
+                icon.style.display = 'block';
+            }
+        }
+
+        // Event Listeners
+        document.getElementById('btn-run-preset').addEventListener('click', () => {
+            const code = document.getElementById('editor-preset').value;
+            runCode(code, 'btn-run-preset', 'spinner-preset', 'icon-preset', 'output-preset', 'error-preset', 'error-msg-preset');
+        });
+
+        document.getElementById('btn-clear-preset').addEventListener('click', () => {
+            const editor = document.getElementById('editor-preset');
+            editor.value = 'namaskara\n\n\n\nvandanegalu';
+            editor.focus();
+            const output = document.getElementById('output-preset');
+            output.innerHTML = '<span class="output-placeholder">Run the program to see output logs here...</span>';
+            document.getElementById('error-preset').style.display = 'none';
+        });
+
+        // ==========================================
+        // 3D Parallax Tilt Effect on UI Cards
+        // ==========================================
+        const cards = document.querySelectorAll('.section-card');
+        cards.forEach(card => {
+            card.addEventListener('mousemove', e => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                
+                // Tilt card up to 3 degrees on X/Y axis
+                const rotateX = ((centerY - y) / centerY) * 3;
+                const rotateY = ((x - centerX) / centerX) * 3;
+                
+                card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(8px) scale3d(1.003, 1.003, 1.003)`;
+            });
+            
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'rotateX(0deg) rotateY(0deg) translateZ(0px) scale3d(1, 1, 1)';
+            });
+        });
+
+        // ==========================================
+        // Three.js Simple 3D Floating Particle Background
+        // ==========================================
+        let scene, camera, renderer, starGeometry, stars;
+        let mouseX = 0, mouseY = 0;
+        let targetMouseX = 0, targetMouseY = 0;
+
+        function init3D() {
+            const canvas = document.getElementById('webgl-canvas');
+            
+            // 1. Create Scene & Camera
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 1000);
+            camera.position.z = 200;
+
+            // 2. Create WebGL Renderer
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            // 3. Create Simple Particle Mesh
+            starGeometry = new THREE.BufferGeometry();
+            const starCount = 180;
+            const starPositions = new Float32Array(starCount * 3);
+
+            for (let i = 0; i < starCount * 3; i += 3) {
+                starPositions[i] = (Math.random() - 0.5) * 600;     // X
+                starPositions[i+1] = (Math.random() - 0.5) * 600;   // Y
+                starPositions[i+2] = (Math.random() - 0.5) * 400;   // Z
+            }
+
+            starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+
+            const starMaterial = new THREE.PointsMaterial({
+                color: 0xffffff,
+                size: 1.2,
+                transparent: true,
+                opacity: 0.35,
+                sizeAttenuation: true
+            });
+
+            stars = new THREE.Points(starGeometry, starMaterial);
+            scene.add(stars);
+
+            // 4. Listeners
+            window.addEventListener('resize', onWindowResize);
+            window.addEventListener('mousemove', onMouseMove);
+
+            animate();
+        }
+
+        function onMouseMove(event) {
+            targetMouseX = (event.clientX / window.innerWidth) * 2 - 1;
+            targetMouseY = -(event.clientY / window.innerHeight) * 2 + 1;
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Rotate drift slowly
+            stars.rotation.y += 0.0003;
+            stars.rotation.x += 0.0001;
+
+            // Camera panning (smooth interpolation)
+            mouseX += (targetMouseX - mouseX) * 0.04;
+            mouseY += (targetMouseY - mouseY) * 0.04;
+
+            camera.position.x = mouseX * 25;
+            camera.position.y = mouseY * 25;
+            camera.lookAt(scene.position);
+
+            renderer.render(scene, camera);
+        }
+
+        // Initialize Three.js on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            init3D();
+        });
+
+        // ==========================================
+        // AI Code Generation Modal Functionality
+        // ==========================================
+        const aiModalOverlay = document.getElementById('ai-modal-overlay');
+        const aiPromptTextarea = document.getElementById('ai-prompt-textarea');
+        const btnHelpAi = document.getElementById('btn-help-ai');
+        const btnAiCancelModal = document.getElementById('btn-ai-cancel-modal');
+        const btnAiGenerateModal = document.getElementById('btn-ai-generate-modal');
+        const btnModalCloseIcon = document.getElementById('btn-modal-close-icon');
+        const spinnerAiModal = document.getElementById('spinner-ai-modal');
+        const sparkleIcon = document.getElementById('sparkle-icon');
+        const chipBtns = document.querySelectorAll('.chip-btn');
+
+        // Typing Effect Helper
+        function typeCodeIntoEditor(editor, code, onComplete) {
+            let i = 0;
+            editor.value = '';
+            editor.focus();
+            
+            function typeNextChar() {
+                if (i < code.length) {
+                    editor.value += code.charAt(i);
+                    i++;
+                    editor.scrollTop = editor.scrollHeight;
+                    setTimeout(typeNextChar, 8); // Fast, snappy visual typing
+                } else {
+                    if (onComplete) onComplete();
+                }
+            }
+            typeNextChar();
+        }
+
+        // Open modal
+        btnHelpAi.addEventListener('click', () => {
+            aiPromptTextarea.value = '';
+            aiModalOverlay.classList.add('active');
+            setTimeout(() => {
+                aiPromptTextarea.focus();
+            }, 100);
+        });
+
+        // Close modal functions
+        function closeModal() {
+            aiModalOverlay.classList.remove('active');
+        }
+
+        btnAiCancelModal.addEventListener('click', closeModal);
+        btnModalCloseIcon.addEventListener('click', closeModal);
+        
+        // Close modal when clicking outside the card
+        aiModalOverlay.addEventListener('click', (e) => {
+            if (e.target === aiModalOverlay) {
+                closeModal();
+            }
+        });
+
+        // Suggestions click handlers
+        chipBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                aiPromptTextarea.value = btn.getAttribute('data-prompt');
+                aiPromptTextarea.focus();
+            });
+        });
+
+        btnAiGenerateModal.addEventListener('click', () => {
+            const promptValue = aiPromptTextarea.value.trim().toLowerCase();
+            if (!promptValue) {
+                alert("Please describe what you want the AI to write.");
+                return;
+            }
+
+            // Enter loading state
+            btnAiGenerateModal.disabled = true;
+            spinnerAiModal.style.display = 'block';
+            sparkleIcon.style.display = 'none';
+
+            // Simulate AI delay (800ms)
+            setTimeout(() => {
+                let generatedCode = '';
+
+                if (promptValue.includes('add') || promptValue.includes('sum') || promptValue.includes('plus')) {
+                    generatedCode = `namaskara\n\n// AI Generated: Add function\nmadu add_numbers(x = y){\n    idu sum = x + y\n    koddu sum\n}\n\nidu result = add_numbers(15 = 25)\nhelu "Result of addition: " + result\n\nvandanegalu`;
+                } else if (promptValue.includes('multiply') || promptValue.includes('product') || promptValue.includes('times')) {
+                    generatedCode = `namaskara\n\n// AI Generated: Multiplication function\nmadu multiply(x = y){\n    idu prod = x * y\n    koddu prod\n}\n\nidu result = multiply(6 = 7)\nhelu "Result of multiplication: " + result\n\nvandanegalu`;
+                } else if (promptValue.includes('loop') || promptValue.includes('repeat') || promptValue.includes('count')) {
+                    generatedCode = `namaskara\n\n// AI Generated: Count loop 1 to 5\nidu index = 1\ntanka (index < 6) {\n    helu "Count: " + index\n    index = index + 1\n}\n\nvandanegalu`;
+                } else if (promptValue.includes('check') || promptValue.includes('if') || promptValue.includes('condition') || promptValue.includes('grade')) {
+                    generatedCode = `namaskara\n\n// AI Generated: Condition grade check\nidu score = 88\nondhuvela (score > 90) {\n    helu "Excellent: Grade A"\n} illaandre (score > 80) {\n    helu "Good: Grade B"\n} illa {\n    helu "Average: Grade C"\n}\n\nvandanegalu`;
+                } else if (promptValue.includes('variable') || promptValue.includes('declare') || promptValue.includes('let')) {
+                    generatedCode = `namaskara\n\n// AI Generated: Variable declaration & print\nidu message = "Hello from Nammalang AI!"\nhelu message\n\nvandanegalu`;
+                } else {
+                    // Default template helper
+                    generatedCode = `namaskara\n\n// AI Generated template for: ${aiPromptTextarea.value}\nidu custom_var = 100\nhelu "Custom telemetry check: " + custom_var\n\nvandanegalu`;
+                }
+
+                // Close modal
+                closeModal();
+                btnAiGenerateModal.disabled = false;
+                spinnerAiModal.style.display = 'none';
+                sparkleIcon.style.display = 'block';
+
+                // Pulse the editor container border to show code generation is typing in real time
+                const editorPresetContainer = document.querySelector('.editor-container');
+                editorPresetContainer.style.borderColor = 'var(--accent-color)';
+                editorPresetContainer.style.boxShadow = '0 0 15px rgba(59, 130, 246, 0.4)';
+
+                // Animate typing into the source code editor
+                typeCodeIntoEditor(document.getElementById('editor-preset'), generatedCode, () => {
+                    // Reset styling on complete
+                    setTimeout(() => {
+                        editorPresetContainer.style.borderColor = 'var(--border-color)';
+                        editorPresetContainer.style.boxShadow = 'none';
+                    }, 500);
+                });
+            }, 800);
+        });
+    </script>
+
+</body>
+</html>
